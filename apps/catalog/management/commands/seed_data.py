@@ -1,5 +1,6 @@
 import os
 from decimal import Decimal
+from xml.sax.saxutils import escape
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -13,6 +14,9 @@ def create_svg_image(title, subtitle, category_name, bg_color="#1e293b", accent_
     Generates a sleek, high-resolution SVG product image.
     Guarantees no broken external image links!
     """
+    title = escape(title)
+    subtitle = escape(subtitle)
+    category_label = escape(category_name.upper())
     svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
   <defs>
     <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -35,7 +39,7 @@ def create_svg_image(title, subtitle, category_name, bg_color="#1e293b", accent_
   
   <!-- Category Badge -->
   <rect x="300" y="170" width="200" height="34" rx="17" fill="{accent_color}" fill-opacity="0.2" stroke="{accent_color}" stroke-width="1.5" />
-  <text x="400" y="193" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="2">{category_name.upper()}</text>
+  <text x="400" y="193" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="2">{category_label}</text>
 
   <!-- Product Icon Shape Mockup -->
   <g transform="translate(400, 340)">

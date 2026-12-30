@@ -29,8 +29,8 @@
     <circle cx="0" cy="5" r="8" fill="#10b981" />
   </g>
 
-  <!-- Product Title & Tagline -->
-  <text x="400" y="480" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">Barista Touch Espresso &  - Angle 1</text>
+  <!-- Product Title &amp; Tagline -->
+  <text x="400" y="480" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">Barista Touch Espresso &amp;  - Angle 1</text>
   <text x="400" y="520" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#94a3b8" text-anchor="middle">Detailed Specification Showcase</text>
 
   <!-- ShopSphere Watermark -->

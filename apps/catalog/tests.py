@@ -1,6 +1,8 @@
-from django.test import TestCase, Client
+from django.core.management import call_command
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from decimal import Decimal
+from tempfile import TemporaryDirectory
 from apps.catalog.models import Category, Product, ProductReview
 from apps.accounts.models import User
 
@@ -78,3 +80,32 @@ class CatalogTestCase(TestCase):
         self.assertIn('results', data)
         self.assertTrue(len(data['results']) >= 1)
         self.assertEqual(data['results'][0]['name'], 'Noise Cancelling Headphones')
+
+    def test_backfill_product_images_fills_missing_cover_and_gallery(self):
+        with TemporaryDirectory() as media_dir:
+            with override_settings(MEDIA_ROOT=media_dir):
+                call_command('backfill_product_images', verbosity=0)
+
+                self.product1.refresh_from_db()
+                self.assertTrue(self.product1.cover_image)
+                self.assertTrue(
+                    self.product1.cover_image.storage.exists(
+                        self.product1.cover_image.name
+                    )
+                )
+                self.assertEqual(self.product1.gallery_images.count(), 2)
+
+    def test_catalog_only_seed_creates_products_without_demo_accounts(self):
+        with TemporaryDirectory() as media_dir:
+            with override_settings(MEDIA_ROOT=media_dir):
+                call_command('seed_data', catalog_only=True, verbosity=0)
+
+                self.assertEqual(
+                    Product.objects.filter(is_active=True).count(),
+                    22,
+                )
+                self.assertFalse(
+                    User.objects.filter(
+                        username__in=['admin', 'customer']
+                    ).exists()
+                )

@@ -20,7 +20,7 @@ A full-stack E-Commerce web application built using **Python, Django, HTML, CSS,
 |---|---|
 | Backend | Python, Django |
 | Frontend | HTML5, CSS3, Bootstrap, JavaScript |
-| Database | SQLite / PostgreSQL |
+| Database | PostgreSQL |
 | Styling | Bootstrap, Custom CSS |
 | Tools | VS Code, Git, GitHub |
 | Deployment | Render |
@@ -98,11 +98,26 @@ env\Scripts\activate
 pip install -r requirements.txt
 ```
 
+Configure PostgreSQL in a `.env` file using the values in `.env.example`.
+Create the configured database before applying migrations.
+
 ### 6. Apply Database Migrations
 
 ```bash
 python manage.py makemigrations
 python manage.py migrate
+```
+
+To populate the sample catalog without creating demo user accounts:
+
+```bash
+python manage.py seed_data --catalog-only
+```
+
+To generate cover and gallery images for catalog products that do not have them:
+
+```bash
+python manage.py backfill_product_images
 ```
 
 ### 7. Create Superuser

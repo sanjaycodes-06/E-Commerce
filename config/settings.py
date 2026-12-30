@@ -6,11 +6,12 @@ Django settings for ShopSphere project.
 from pathlib import Path
 import os
 import sys
+import dj_database_url
+
 from dotenv import load_dotenv
 from django.contrib.messages import constants as messages
 from django.core.exceptions import ImproperlyConfigured
 
-# Base directory
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Apps path
@@ -20,7 +21,7 @@ if str(BASE_DIR / "apps") not in sys.path:
 # Environment variables
 load_dotenv(BASE_DIR / ".env")
 
-# Security settings
+# Security
 SECRET_KEY = os.getenv(
     "SECRET_KEY",
     "django-insecure-local-development-only"
@@ -44,7 +45,7 @@ render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
 if render_host and render_host not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(render_host)
 
-# Vercel hostnames
+# Vercel hostname
 for host in (
     os.getenv("VERCEL_URL"),
     os.getenv("VERCEL_PROJECT_PRODUCTION_URL"),
@@ -53,7 +54,7 @@ for host in (
     if host and host.strip() not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(host.strip())
 
-# Applications
+# Installed applications
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -109,33 +110,34 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# Database Configuration
-import dj_database_url
-
-DATABASE_URL = os.environ.get("DATABASE_URL")
+# Database configuration
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 if DATABASE_URL:
     DATABASES = {
-        "default": dj_database_url.config(
-            default=DATABASE_URL,
+        "default": dj_database_url.parse(
+            DATABASE_URL,
             conn_max_age=600,
-            ssl_require=True,
+            ssl_require=not DEBUG,
         )
     }
-elif os.environ.get("VERCEL"):
+elif os.getenv("VERCEL"):
     raise ImproperlyConfigured(
         "DATABASE_URL must be configured on Vercel."
     )
 else:
-    # Local development database
     DATABASES = {
         "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("POSTGRES_DB", "shopsphere_db"),
+            "USER": os.getenv("POSTGRES_USER", "postgres"),
+            "PASSWORD": os.getenv("POSTGRES_PASSWORD", "root"),
+            "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
+            "PORT": os.getenv("POSTGRES_PORT", "5432"),
         }
     }
 
-# Custom User Model
+# Custom user model
 AUTH_USER_MODEL = "accounts.User"
 
 # Password validation
@@ -207,7 +209,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 12,
 }
 
-# ShopSphere business settings
+# ShopSphere settings
 SHIPPING_FEE = 49.00
 FREE_SHIPPING_THRESHOLD = 999.00
 TAX_RATE = 0.05

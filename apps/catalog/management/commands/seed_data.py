@@ -58,73 +58,138 @@ def create_svg_image(title, subtitle, category_name, bg_color="#1e293b", accent_
     return svg_content.encode('utf-8')
 
 
+def ensure_missing_product_images():
+    category_accents = {
+        'electronics': '#3b82f6',
+        'fashion': '#ec4899',
+        'home-and-kitchen': '#10b981',
+        'books': '#f59e0b',
+        'accessories': '#8b5cf6',
+    }
+    updated_products = 0
+
+    for product in Product.objects.select_related('category').all():
+        accent = category_accents.get(product.category.slug, '#3b82f6')
+        updated = False
+
+        if not product.cover_image or not product.cover_image.storage.exists(product.cover_image.name):
+            svg_cover = create_svg_image(
+                title=product.name[:28],
+                subtitle=f"₹{product.price:.2f} · {product.category.name}",
+                category_name=product.category.name,
+                bg_color="#0f172a",
+                accent_color=accent,
+            )
+            product.cover_image.save(
+                f"prod_{product.slug}.svg",
+                ContentFile(svg_cover),
+                save=True,
+            )
+            updated = True
+
+        if not product.gallery_images.exists():
+            for idx in range(1, 3):
+                svg_gallery = create_svg_image(
+                    title=f"{product.name[:25]} - Angle {idx}",
+                    subtitle="Detailed Specification Showcase",
+                    category_name=product.category.name,
+                    bg_color="#1e293b",
+                    accent_color=accent,
+                )
+                gallery_image = ProductImage(
+                    product=product,
+                    display_order=idx,
+                    alt_text=f"{product.name} angle {idx}",
+                )
+                gallery_image.image.save(
+                    f"gal_{product.slug}_{idx}.svg",
+                    ContentFile(svg_gallery),
+                    save=True,
+                )
+            updated = True
+
+        if updated:
+            updated_products += 1
+
+    return updated_products
+
+
 class Command(BaseCommand):
     help = 'Seeds database with realistic sample categories, products, users, addresses, and coupons'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--catalog-only',
+            action='store_true',
+            help='Seed categories and products without demo users, addresses, or coupons',
+        )
 
     def handle(self, *args, **kwargs):
         self.stdout.write("Starting ShopSphere database seeding...")
 
-        # 1. Superuser
-        admin_user, created = User.objects.get_or_create(
-            username='admin',
-            defaults={
-                'email': 'admin@shopsphere.com',
-                'first_name': 'ShopSphere',
-                'last_name': 'Admin',
-                'is_staff': True,
-                'is_superuser': True,
-            }
-        )
-        if created:
-            admin_user.set_password('Admin@123')
-            admin_user.save()
-            self.stdout.write(self.style.SUCCESS("Created admin user: admin / Admin@123"))
-        else:
-            self.stdout.write("Admin user already exists.")
-
-        # 2. Regular Customer
-        customer, created = User.objects.get_or_create(
-            username='customer',
-            defaults={
-                'email': 'alex@example.com',
-                'first_name': 'Alex',
-                'last_name': 'Morgan',
-                'phone_number': '+1 555-019-2834',
-                'is_verified': True,
-            }
-        )
-        if created:
-            customer.set_password('Customer@123')
-            customer.save()
-            self.stdout.write(self.style.SUCCESS("Created customer user: customer / Customer@123"))
-
-            # Add default shipping address
-            Address.objects.create(
-                user=customer,
-                full_name="Alex Morgan",
-                phone_number="+1 555-019-2834",
-                address_line1="742 Evergreen Terrace",
-                address_line2="Apt 4B",
-                city="Springfield",
-                state="Oregon",
-                postal_code="97477",
-                country="United States",
-                address_type="home",
-                is_default=True
+        customer = None
+        if not kwargs['catalog_only']:
+            # 1. Superuser
+            admin_user, created = User.objects.get_or_create(
+                username='admin',
+                defaults={
+                    'email': 'admin@shopsphere.com',
+                    'first_name': 'ShopSphere',
+                    'last_name': 'Admin',
+                    'is_staff': True,
+                    'is_superuser': True,
+                }
             )
-            Address.objects.create(
-                user=customer,
-                full_name="Alex Morgan (Work)",
-                phone_number="+1 555-019-2834",
-                address_line1="100 Silicon Parkway",
-                address_line2="Suite 300",
-                city="Portland",
-                state="Oregon",
-                postal_code="97201",
-                country="United States",
-                address_type="work",
-                is_default=False
+            if created:
+                admin_user.set_password('Admin@123')
+                admin_user.save()
+                self.stdout.write(self.style.SUCCESS("Created admin user: admin / Admin@123"))
+            else:
+                self.stdout.write("Admin user already exists.")
+
+            # 2. Regular Customer
+            customer, created = User.objects.get_or_create(
+                username='customer',
+                defaults={
+                    'email': 'alex@example.com',
+                    'first_name': 'Alex',
+                    'last_name': 'Morgan',
+                    'phone_number': '+1 555-019-2834',
+                    'is_verified': True,
+                }
             )
+            if created:
+                customer.set_password('Customer@123')
+                customer.save()
+                self.stdout.write(self.style.SUCCESS("Created customer user: customer / Customer@123"))
+
+                # Add default shipping address
+                Address.objects.create(
+                    user=customer,
+                    full_name="Alex Morgan",
+                    phone_number="+1 555-019-2834",
+                    address_line1="742 Evergreen Terrace",
+                    address_line2="Apt 4B",
+                    city="Springfield",
+                    state="Oregon",
+                    postal_code="97477",
+                    country="United States",
+                    address_type="home",
+                    is_default=True
+                )
+                Address.objects.create(
+                    user=customer,
+                    full_name="Alex Morgan (Work)",
+                    phone_number="+1 555-019-2834",
+                    address_line1="100 Silicon Parkway",
+                    address_line2="Suite 300",
+                    city="Portland",
+                    state="Oregon",
+                    postal_code="97201",
+                    country="United States",
+                    address_type="work",
+                    is_default=False
+                )
 
         # 3. Coupons
         coupons_data = [
@@ -155,7 +220,7 @@ class Command(BaseCommand):
                 'valid_to': timezone.now() + timezone.timedelta(days=90),
             },
         ]
-        for cdata in coupons_data:
+        for cdata in (coupons_data if not kwargs['catalog_only'] else []):
             Coupon.objects.update_or_create(code=cdata['code'], defaults=cdata)
 
         # 4. Categories
@@ -557,9 +622,15 @@ class Command(BaseCommand):
             )
 
             # Prioritize real product photograph if available in media/products/covers/
-            real_cover = os.path.join(settings.MEDIA_ROOT, 'products', 'covers', f"{prod.slug}.jpg")
+            real_cover_name = f"prod_{prod.slug}.jpg"
+            real_cover = os.path.join(
+                settings.MEDIA_ROOT,
+                'products',
+                'covers',
+                real_cover_name,
+            )
             if os.path.exists(real_cover):
-                prod.cover_image = f"products/covers/{prod.slug}.jpg"
+                prod.cover_image = f"products/covers/{real_cover_name}"
                 prod.save()
             elif not prod.cover_image:
                 svg_cover = create_svg_image(
@@ -596,5 +667,7 @@ class Command(BaseCommand):
                     comment=f"I purchased this {prod.category.name.lower()} item two weeks ago. The build quality, packaging, and attention to detail are superb. Would definitely recommend to anyone looking for genuine quality.",
                     is_approved=True
                 )
+
+        ensure_missing_product_images()
 
         self.stdout.write(self.style.SUCCESS(f"Successfully seeded {len(categories_data)} categories and {len(products_data)} products!"))

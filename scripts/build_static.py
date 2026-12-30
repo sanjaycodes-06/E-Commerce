@@ -51,7 +51,6 @@ def configure(database):
     # seeding creates demo accounts with publicly known passwords.
     os.environ.update(
         DJANGO_SETTINGS_MODULE='config.settings',
-        USE_SQLITE='True',
         DEBUG='False',
         SECRET_KEY=secrets.token_urlsafe(50),
     )
@@ -59,6 +58,7 @@ def configure(database):
 
     import django
     from django.conf import settings
+    settings.DATABASES['default']['ENGINE'] = 'django.db.backends.sqlite3'
     settings.DATABASES['default']['NAME'] = database
     settings.MEDIA_ROOT = DIST / 'media'  # seeding writes product images here
     django.setup()

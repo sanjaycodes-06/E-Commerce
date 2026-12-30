@@ -1,0 +1,7 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Django cannot serve requests on Netlify, so the build renders the storefront
+# to static HTML. Netlify installs requirements.txt before running the command.
+[build]
+  command = "python scripts/build_static.py"
+  publish = "dist"

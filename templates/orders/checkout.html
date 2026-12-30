@@ -328,3 +328,45 @@
 
 </div>
 {% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePaymentDetails(method) {
+    const qrContainer = document.getElementById('gpayQrContainer');
+    if (qrContainer) {
+        qrContainer.style.display = method === 'gpay' ? '' : 'none';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const checkedMethod = document.querySelector('input[name="payment_method"]:checked');
+    togglePaymentDetails(checkedMethod ? checkedMethod.value : 'gpay');
+
+    const newAddressToggle = document.getElementById('toggleNewAddress');
+    const savedAddressRadios = document.querySelectorAll('input[name="address_id"]');
+    if (!newAddressToggle) return;
+
+    // The server prefers address_id when present, so a typed-in address would be ignored
+    // unless the saved-address selection is cleared.
+    newAddressToggle.addEventListener('change', () => {
+        if (newAddressToggle.checked) {
+            savedAddressRadios.forEach(radio => { radio.checked = false; });
+        } else if (savedAddressRadios.length && !document.querySelector('input[name="address_id"]:checked')) {
+            savedAddressRadios[0].checked = true;
+        }
+    });
+
+    savedAddressRadios.forEach(radio => {
+        radio.addEventListener('change', () => {
+            if (radio.checked && newAddressToggle.checked) {
+                newAddressToggle.checked = false;
+                const fields = document.getElementById('newAddressFields');
+                if (fields && window.bootstrap) {
+                    bootstrap.Collapse.getOrCreateInstance(fields, { toggle: false }).hide();
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

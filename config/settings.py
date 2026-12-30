@@ -23,7 +23,7 @@ ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost,
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "development-only-key")
 
-DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -38,6 +38,14 @@ if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(
         os.environ["RENDER_EXTERNAL_HOSTNAME"]
     )
+
+for vercel_host in (
+    os.environ.get("VERCEL_URL"),
+    os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"),
+    "e-commerce-p5xk.vercel.app",
+):
+    if vercel_host and vercel_host.strip() not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(vercel_host.strip())
 
 
 # Application definition

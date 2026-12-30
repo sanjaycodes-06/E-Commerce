@@ -1,114 +1,115 @@
+
 """
 Django settings for ShopSphere project.
 """
+
 from pathlib import Path
 import os
+import sys
 from dotenv import load_dotenv
 from django.contrib.messages import constants as messages
+from django.core.exceptions import ImproperlyConfigured
 
+# Base directory
 BASE_DIR = Path(__file__).resolve().parent.parent
-import sys
-if str(BASE_DIR / 'apps') not in sys.path:
-    sys.path.insert(0, str(BASE_DIR / 'apps'))
 
-# Load environment variables from .env file
-load_dotenv(BASE_DIR / '.env')
+# Apps path
+if str(BASE_DIR / "apps") not in sys.path:
+    sys.path.insert(0, str(BASE_DIR / "apps"))
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-shopsphere-development-key-default-12345')
+# Environment variables
+load_dotenv(BASE_DIR / ".env")
 
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
+# Security settings
+SECRET_KEY = os.getenv(
+    "SECRET_KEY",
+    "django-insecure-local-development-only"
+)
 
-ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver').split(',') if host.strip()]
-
-
-SECRET_KEY = os.environ.get("SECRET_KEY", "development-only-key")
-
-DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+DEBUG = os.getenv("DEBUG", "False").lower() in (
+    "true", "1", "yes"
+)
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get(
+    for host in os.getenv(
         "ALLOWED_HOSTS",
-        "localhost,127.0.0.1"
+        "localhost,127.0.0.1,testserver"
     ).split(",")
     if host.strip()
 ]
 
-if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
-    ALLOWED_HOSTS.append(
-        os.environ["RENDER_EXTERNAL_HOSTNAME"]
-    )
+# Render hostname
+render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+if render_host and render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_host)
 
-for vercel_host in (
-    os.environ.get("VERCEL_URL"),
-    os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"),
+# Vercel hostnames
+for host in (
+    os.getenv("VERCEL_URL"),
+    os.getenv("VERCEL_PROJECT_PRODUCTION_URL"),
     "e-commerce-p5xk.vercel.app",
 ):
-    if vercel_host and vercel_host.strip() not in ALLOWED_HOSTS:
-        ALLOWED_HOSTS.append(vercel_host.strip())
+    if host and host.strip() not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host.strip())
 
-
-# Application definition
+# Applications
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'django.contrib.humanize',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.humanize",
 
-    # Third-party apps
-    'rest_framework',
+    "rest_framework",
 
-    # Local apps
-    'apps.accounts.apps.AccountsConfig',
-    'apps.catalog.apps.CatalogConfig',
-    'apps.cart.apps.CartConfig',
-    'apps.orders.apps.OrdersConfig',
-    'apps.wishlist.apps.WishlistConfig',
+    "apps.accounts.apps.AccountsConfig",
+    "apps.catalog.apps.CatalogConfig",
+    "apps.cart.apps.CartConfig",
+    "apps.orders.apps.OrdersConfig",
+    "apps.wishlist.apps.WishlistConfig",
 ]
 
-  
+# Middleware
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+ROOT_URLCONF = "config.urls"
 
-ROOT_URLCONF = 'config.urls'
-
+# Templates
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
-                # Custom Context Processors
-                'apps.catalog.context_processors.categories_processor',
-                'apps.cart.context_processors.cart_processor',
-                'apps.wishlist.context_processors.wishlist_processor',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.debug",
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "apps.catalog.context_processors.categories_processor",
+                "apps.cart.context_processors.cart_processor",
+                "apps.wishlist.context_processors.wishlist_processor",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'config.wsgi.application'
-ASGI_APPLICATION = 'config.asgi.application'
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
 
 # Database Configuration
-
 import dj_database_url
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
@@ -117,11 +118,16 @@ if DATABASE_URL:
     DATABASES = {
         "default": dj_database_url.config(
             default=DATABASE_URL,
-            conn_max_age=600
+            conn_max_age=600,
+            ssl_require=True,
         )
     }
+elif os.environ.get("VERCEL"):
+    raise ImproperlyConfigured(
+        "DATABASE_URL must be configured on Vercel."
+    )
 else:
-    # Local development fallback
+    # Local development database
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
@@ -130,41 +136,35 @@ else:
     }
 
 # Custom User Model
-AUTH_USER_MODEL = 'accounts.User'
+AUTH_USER_MODEL = "accounts.User"
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-        'OPTIONS': {'min_length': 6},
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 6},
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
 # Internationalization
-LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-# Static files (CSS, JavaScript, Images)
-STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-
-STATIC_URL = '/static/'
-
-STATICFILES_DIRS = [BASE_DIR / 'static']
-
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Static files
+STATIC_URL = "/static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STORAGES = {
     "default": {
@@ -175,45 +175,46 @@ STORAGES = {
     },
 }
 
-
 # Media files
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
-# Default primary key field type
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+# Default primary key
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Authentication URLs
-LOGIN_URL = 'accounts:login'
-LOGIN_REDIRECT_URL = 'catalog:home'
-LOGOUT_REDIRECT_URL = 'accounts:login'
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "catalog:home"
+LOGOUT_REDIRECT_URL = "accounts:login"
 
-# Bootstrap Message Tags Mapping
+# Message tags
 MESSAGE_TAGS = {
-    messages.DEBUG: 'secondary',
-    messages.INFO: 'info',
-    messages.SUCCESS: 'success',
-    messages.WARNING: 'warning',
-    messages.ERROR: 'danger',
+    messages.DEBUG: "secondary",
+    messages.INFO: "info",
+    messages.SUCCESS: "success",
+    messages.WARNING: "warning",
+    messages.ERROR: "danger",
 }
 
-# REST Framework settings
+# Django REST Framework
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.AllowAny",
     ],
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 12,
+    "DEFAULT_PAGINATION_CLASS": (
+        "rest_framework.pagination.PageNumberPagination"
+    ),
+    "PAGE_SIZE": 12,
 }
 
-# Cart & Order Business Settings (INR - Indian Rupee)
-SHIPPING_FEE = 49.00  # Flat standard shipping fee in ₹
-FREE_SHIPPING_THRESHOLD = 999.00  # Orders over ₹999 get free shipping
-TAX_RATE = 0.05  # 5% Tax
+# ShopSphere business settings
+SHIPPING_FEE = 49.00
+FREE_SHIPPING_THRESHOLD = 999.00
+TAX_RATE = 0.05
 
-
+# CSRF trusted origins
 CSRF_TRUSTED_ORIGINS = [
     f"https://{host}"
     for host in ALLOWED_HOSTS
-    if host not in ["localhost", "127.0.0.1"]
+    if host not in ("localhost", "127.0.0.1", "testserver")
 ]
